@@ -75,7 +75,7 @@
         <h3>登记{{ meta.entity }}</h3>
         <label v-for="field in meta.fields" :key="field" class="create-field">
           <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" required />
+          <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="isRequiredField(field)" />
         </label>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
@@ -123,6 +123,9 @@ const stats = computed(() => [
     value: rows.value.filter((row) => row.status === meta.statuses[meta.statuses.length - 1]).length,
   },
 ])
+function isRequiredField(field: string): boolean {
+  return meta.requiredFields ? meta.requiredFields.includes(field) : true
+}
 const statusSummary = computed(() =>
   meta.statuses.map((status) => ({
     status,

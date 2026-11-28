@@ -180,3 +180,95 @@ def cross_snapshot(booth_no: str) -> dict:
     if not result["ok"]:
         raise HTTPException(status_code=404, detail=result["reason"])
     return result
+
+# ---------- 试灯许可：灯光点位 ↔ 回路安排 ----------
+
+@exhibition_router.get("/lighting/{booth_no}/test-light-capability")
+def test_light_capability(booth_no: str, light_point: str = "", test_type: str = "单灯实测") -> dict:
+    """核对现场此刻可办理哪些试灯；暂无接线位置时返回明确结论。"""
+    points = [light_point] if light_point else []
+    if not points:
+        # 未指定灯位时，用该展位灯光方案的灯位逐条核对。
+        points = [
+            str(row.get("灯位坐标", ""))
+            for row in exhibition.store.rows("lighting")
+            if booth_no in str(row.get("备注说明", "")) and row.get("灯位坐标")
+        ]
+    result = exhibition.evaluate_test_light_request(booth_no, points, test_type)
+    result["booth_no"] = booth_no
+    result["light_points"] = points
+    return result
+
+
+@exhibition_router.get("/lighting/{booth_no}/test-light-availability")
+def test_light_availability(booth_no: str) -> dict:
+    """同一次试灯面对两种可办理的工作：单灯实测与联调验收是否可办。"""
+    if exhibition.store.find_booth(booth_no) is None:
+        raise HTTPException(status_code=404, detail=f"展位 {booth_no} 不存在")
+
+    points = [
+        str(row.get("灯位坐标", ""))
+        for row in exhibition.store.rows("lighting")
+        if booth_no in str(row.get("备注说明", "")) and row.get("灯位坐标")
+    ]
+    single = exhibition.evaluate_test_light_request(
+        booth_no, points[:1] or points, exhibition.SINGLE_TEST_TYPE)
+    joint = exhibition.evaluate_test_light_request(
+        booth_no, points, exhibition.JOINT_TEST_TYPE)
+    return {
+        "booth_no": booth_no,
+        "light_points": points,
+        "single_test": single,
+        "joint_test": joint,
+        "available_work": [
+            work for work, item in (
+                (exhibition.SINGLE_TEST_TYPE, single),
+                (exhibition.JOINT_TEST_TYPE, joint),
+            ) if item.get("ok")
+        ],
+    }
+
+
+@exhibition_router.post("/test-light-permit/{permit_id}/issue")
+def issue_test_light(permit_id: int, result: str = "") -> dict:
+    """签发试灯许可。"""
+    outcome = exhibition.issue_test_light_permit(permit_id, result)
+    if not outcome["ok"]:
+        raise HTTPException(status_code=400, detail=outcome["reason"])
+    return outcome
+
+
+@exhibition_router.post("/test-light-permit/{permit_id}/single-test")
+def complete_single(permit_id: int, result: str) -> dict:
+    """登记单灯实测结果（色温等）。"""
+    outcome = exhibition.complete_single_test(permit_id, result)
+    if not outcome["ok"]:
+        raise HTTPException(status_code=400, detail=outcome["reason"])
+    return outcome
+
+
+@exhibition_router.post("/test-light-permit/{permit_id}/adopt/{single_permit_id}")
+def adopt_single(permit_id: int, single_permit_id: int) -> dict:
+    """联调许可采用之前的单灯实测；临时回路单失效时拒绝。"""
+    outcome = exhibition.adopt_single_test_for_joint(permit_id, single_permit_id)
+    if not outcome["ok"]:
+        raise HTTPException(status_code=400, detail=outcome["reason"])
+    return outcome
+
+
+@exhibition_router.get("/test-light-permit/{permit_id}/trace")
+def permit_trace(permit_id: int) -> dict:
+    """联调单视角：关联的临时试灯记录和已失效的回路许可。"""
+    trace = exhibition.joint_permit_trace(permit_id)
+    if not trace["ok"]:
+        raise HTTPException(status_code=404, detail=trace["reason"])
+    return trace
+
+
+@exhibition_router.get("/temporary-test-light/{booth_no}/trace")
+def temporary_trace(booth_no: str) -> dict:
+    """用电配置视角：按展位反查临时试灯记录与已失效的回路许可。"""
+    trace = exhibition.temporary_test_light_trace(booth_no)
+    if not trace["ok"]:
+        raise HTTPException(status_code=404, detail=trace["reason"])
+    return trace

@@ -111,6 +111,22 @@ class MemoryStore:
             booth_no = str(row.get("遗留事项", ""))
             if booth_no:
                 self._booth_handover_index.setdefault(booth_no, []).append(row)
+        # 试灯链路：展位 → 临时回路单 / 灯光交底 / 试灯许可
+        self._booth_temp_circuit_index: dict[str, list[dict[str, Any]]] = {}
+        for row in self._tables.get("temporary_circuit", []):
+            booth_no = str(row.get("所属展位", ""))
+            if booth_no:
+                self._booth_temp_circuit_index.setdefault(booth_no, []).append(row)
+        self._booth_briefing_index: dict[str, list[dict[str, Any]]] = {}
+        for row in self._tables.get("lighting_briefing", []):
+            booth_no = str(row.get("展位编号", ""))
+            if booth_no:
+                self._booth_briefing_index.setdefault(booth_no, []).append(row)
+        self._booth_permit_index: dict[str, list[dict[str, Any]]] = {}
+        for row in self._tables.get("test_light_permit", []):
+            booth_no = str(row.get("展位编号", ""))
+            if booth_no:
+                self._booth_permit_index.setdefault(booth_no, []).append(row)
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
@@ -166,6 +182,15 @@ class MemoryStore:
     def booth_handover(self, booth_no: str) -> list[dict[str, Any]]:
         return self._booth_handover_index.get(booth_no, [])
 
+    def booth_temporary_circuits(self, booth_no: str) -> list[dict[str, Any]]:
+        return self._booth_temp_circuit_index.get(booth_no, [])
+
+    def booth_lighting_briefings(self, booth_no: str) -> list[dict[str, Any]]:
+        return self._booth_briefing_index.get(booth_no, [])
+
+    def booth_test_light_permits(self, booth_no: str) -> list[dict[str, Any]]:
+        return self._booth_permit_index.get(booth_no, [])
+
     def rebuild_indices(self) -> None:
         """重建所有跨模块索引（在数据变更后调用）。"""
         self._booth_index = {}
@@ -192,6 +217,21 @@ class MemoryStore:
             booth_no = str(row.get("遗留事项", ""))
             if booth_no:
                 self._booth_handover_index.setdefault(booth_no, []).append(row)
+        self._booth_temp_circuit_index = {}
+        for row in self._tables.get("temporary_circuit", []):
+            booth_no = str(row.get("所属展位", ""))
+            if booth_no:
+                self._booth_temp_circuit_index.setdefault(booth_no, []).append(row)
+        self._booth_briefing_index = {}
+        for row in self._tables.get("lighting_briefing", []):
+            booth_no = str(row.get("展位编号", ""))
+            if booth_no:
+                self._booth_briefing_index.setdefault(booth_no, []).append(row)
+        self._booth_permit_index = {}
+        for row in self._tables.get("test_light_permit", []):
+            booth_no = str(row.get("展位编号", ""))
+            if booth_no:
+                self._booth_permit_index.setdefault(booth_no, []).append(row)
 
 
 store = MemoryStore()

@@ -12,6 +12,9 @@ from app.services.construction import ConstructionService
 from app.services.electrical import ElectricalService
 from app.services.safety import SafetyService
 from app.services.lighting import LightingService
+from app.services.lighting_briefing import LightingBriefingService
+from app.services.temporary_circuit import TemporaryCircuitService
+from app.services.test_light_permit import TestLightPermitService
 from app.services.audio_visual import AudioVisualService
 from app.services.furniture import FurnitureService
 from app.services.signage import SignageService
@@ -32,6 +35,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "electrical": ElectricalService(),
     "safety": SafetyService(),
     "lighting": LightingService(),
+    "lighting_briefing": LightingBriefingService(),
+    "temporary_circuit": TemporaryCircuitService(),
+    "test_light_permit": TestLightPermitService(),
     "audio_visual": AudioVisualService(),
     "furniture": FurnitureService(),
     "signage": SignageService(),

@@ -57,9 +57,12 @@ npm run dev
 | 搭建物料 | `material` | 物料 | 物料名称、规格型号、配额数量 |
 | 展品运输 | `transport` | 运输单 | 展品名称、运输方式、预计到达 |
 | 搭建进度 | `construction` | 进度节点 | 节点名称、计划日期、完成日期 |
-| 用电配置 | `electrical` | 用电回路 | 回路编号、额定功率、所属展位 |
+| 用电配置 | `electrical` | 用电回路 | 回路编号、额定功率、所属展位、回路用途、配电点位 |
 | 安全巡检 | `safety` | 巡检记录 | 检查点位、隐患等级、整改措施 |
 | 灯光编排 | `lighting` | 灯光方案 | 灯位坐标、色温设定、光束角度 |
+| 灯光交底 | `lighting_briefing` | 灯光交底 | 展位编号、灯位点位、交底类型、可接入灯数 |
+| 临时回路单 | `temporary_circuit` | 临时回路单 | 回路单编号、配电点位、安全核验、关联固定回路 |
+| 试灯许可 | `test_light_permit` | 试灯许可 | 灯位点位、试灯类型、回路来源、实测结果、采用状态 |
 | 影音布置 | `audio_visual` | 影音设备 | 设备型号、安装位置、信号线路 |
 | 家具配置 | `furniture` | 家具方案 | 家具类型、摆放位置、数量需求 |
 | 导视系统 | `signage` | 导视牌 | 指示内容、安装点位、尺寸规格 |
@@ -76,6 +79,30 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 试灯编排
+
+灯光编排缺少可用回路时，设备先走「登记灯光交底」入口，按灯位点位给出结论：
+
+- `无可用回路`：暂无接线位置，只能登记设备，不能签发普通试灯许可；
+- `临时回路`：绑定现场临时回路单，只可用于单灯实测，一次一盏灯；
+- `固定回路`：固定照明回路补齐后才可声明。
+
+用电配置按灯光点位与回路安排签发试灯许可（`test_light_permit`）：
+
+- 单灯实测只要有一个接线位置；联调验收要两盏灯同时接入两条固定照明回路；
+- 尚未登记回路不按负荷为零放行，无配电点位不能领普通试灯许可；
+- 隔壁展位的同号回路不能代用；
+- 固定回路补登记并核验后，对应临时回路单作废，依赖它的回路许可标记失效。
+
+相关接口：
+
+- `GET /api/exhibition/lighting/{booth_no}/test-light-availability` 核对现场可办理的试灯
+- `GET /api/exhibition/temporary-test-light/{booth_no}/trace` 反查临时试灯记录与已失效回路许可
+- `GET /api/exhibition/test-light-permit/{permit_id}/trace` 联调单关联查询
+- `POST /api/exhibition/test-light-permit/{permit_id}/adopt/{single_permit_id}` 联调采用单灯实测
+
+前端在 `/test-light` 提供试灯编排面板。
 
 领域：应用开发
 子方向：web前端/全栈开发

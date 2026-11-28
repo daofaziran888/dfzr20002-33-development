@@ -84,3 +84,67 @@ export interface HandoverResult {
   handover?: Record<string, unknown>
   validation?: Record<string, unknown>
 }
+
+/** 试灯许可与回路安排 */
+
+export interface LightAssignment {
+  light_point: string
+  source: string
+  source_id: string
+  source_entry_id: number
+  distribution_point: string
+  slots: number
+}
+
+export interface TestLightCapability {
+  ok: boolean
+  capable: boolean
+  reason: string
+  requested_type?: string
+  required_points: number
+  available_points: number
+  assignments: LightAssignment[]
+  assignments_by_point?: Record<string, LightAssignment>
+}
+
+export interface TestLightAvailability {
+  booth_no: string
+  light_points: string[]
+  single_test: TestLightCapability
+  joint_test: TestLightCapability
+  available_work: string[]
+}
+
+export interface TemporaryTestRecord {
+  permit_no: string
+  id: number
+  test_type: string
+  circuit_no: string
+  status: string
+  adoption_status: string
+  invalid_reason: string
+}
+
+export interface TemporaryCircuitTraceItem {
+  circuit_no: string
+  status: string
+  distribution_point: string
+  replaced_by: string
+  capacity: number
+}
+
+export interface TemporaryTestLightTrace {
+  ok: boolean
+  booth_no: string
+  temporary_circuits: TemporaryCircuitTraceItem[]
+  temporary_test_light_records: TemporaryTestRecord[]
+  invalid_circuit_permits: TemporaryTestRecord[]
+}
+
+export interface JointPermitTrace {
+  ok: boolean
+  permit: Record<string, unknown>
+  linked_temporary_test: Record<string, unknown> | null
+  temporary_test_light_records: TemporaryTestRecord[]
+  invalid_circuit_permits: TemporaryTestRecord[]
+}

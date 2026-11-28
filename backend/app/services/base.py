@@ -129,12 +129,26 @@ class BaseModuleService:
             "by_status": by_status,
             "abnormal": sum(1 for row in rows if row.get("abnormal")),
         }
-        # 合并关联模块快照
+        # 合并关联模块快照：related 列表可能互指，只展开一层，避免递归成环。
+        from app.services import service_for
         for related in self.RELATED_MODULES:
-            from app.services import service_for
+            if related == self.MODULE:
+                continue
             svc = service_for(related)
-            if svc:
-                result[f"related_{related}"] = svc.domain_snapshot()
+            if svc is None:
+                continue
+            rows_related = store.rows(related)
+            by_related_status = {
+                status: sum(1 for row in rows_related if row.get("status") == status)
+                for status in svc.STATUS_ORDER
+            }
+            result[f"related_{related}"] = {
+                "module": related,
+                "entity": svc.ENTITY,
+                "count": len(rows_related),
+                "by_status": by_related_status,
+                "abnormal": sum(1 for row in rows_related if row.get("abnormal")),
+            }
         return result
 
     def related_rows(self, module: str) -> list[dict[str, Any]]:
